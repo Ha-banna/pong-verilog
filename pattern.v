@@ -1,34 +1,32 @@
 // Picture: picks the colour {r, g, b} of the current pixel.
-// Screen is 720x480.
-//
-// Top half (lines 0..239): 8 colour bars, 90 pixels each:
-//   white, yellow, cyan, green, magenta, red, blue, black
-// Bottom half: solid bands, lines 240..319 red, 320..399 green,
-// 400..479 blue.
-// The green circle is drawn on top; everything is black during blanking.
-// One bit per channel, so never more than 3 pins high.
-module pattern (
+// Things listed first are drawn on top. Black during blanking.
+module pattern #(
+    parameter integer X_MAX = 720,
+    parameter integer Y_MIN = 10,   // end of the top wall
+    parameter integer Y_MAX = 470   // start of the bottom wall
+) (
     input  wire       vidon,        // 1 inside the visible area
     input  wire [9:0] h_cnt,
     input  wire [9:0] v_cnt,
-    input  wire       in_circle,
+    input  wire       in_ball,
+    input  wire       in_paddle_l,
+    input  wire       in_paddle_r,
+    input  wire       in_score,
     output wire       r,
     output wire       g,
     output wire       b
 );
+    wire in_wall = (v_cnt < Y_MIN) || (v_cnt >= Y_MAX);
+    // Dashed centre line: 4 pixels wide, 16 lines on, 16 lines off
+    wire in_net  = (h_cnt >= X_MAX/2 - 2) && (h_cnt < X_MAX/2 + 2) && !v_cnt[4];
+
     assign {r, g, b} =
-        !vidon             ? 3'b000 :          // blanking
-        in_circle          ? 3'b010 :          // circle: green
-        (v_cnt < 10'd240)  ? (                 // top half: 8 colour bars
-            (h_cnt < 10'd90)  ? 3'b111 :       // white
-            (h_cnt < 10'd180) ? 3'b110 :       // yellow
-            (h_cnt < 10'd270) ? 3'b011 :       // cyan
-            (h_cnt < 10'd360) ? 3'b010 :       // green
-            (h_cnt < 10'd450) ? 3'b101 :       // magenta
-            (h_cnt < 10'd540) ? 3'b100 :       // red
-            (h_cnt < 10'd630) ? 3'b001 :       // blue
-                                3'b000 ) :     // black
-        (v_cnt < 10'd320)  ? 3'b100 :          // red
-        (v_cnt < 10'd400)  ? 3'b010 :          // green
-                             3'b001;           // blue
+        !vidon      ? 3'b000 :      // blanking
+        in_ball     ? 3'b110 :      // yellow
+        in_paddle_l ? 3'b011 :      // cyan
+        in_paddle_r ? 3'b101 :      // magenta
+        in_wall     ? 3'b010 :      // green
+        in_score    ? 3'b111 :      // white
+        in_net      ? 3'b111 :      // white
+                      3'b000;       // background
 endmodule
