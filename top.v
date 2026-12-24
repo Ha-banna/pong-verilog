@@ -2,7 +2,7 @@
 //
 //   pll_27.v      PLL (Quartus ALTPLL): 50 MHz x 27 / 50 = 27 MHz pixel clock
 //   vga_timing.v  pixel counters, hsync/vsync, visible area
-//   pattern.v     the picture: two paddles and a ball
+//   pattern.v     the picture (now a half green test screen)
 //
 // 3-bit colour: one pin per channel (r, g, b). Each pin needs a ~270 ohm
 // series resistor.
