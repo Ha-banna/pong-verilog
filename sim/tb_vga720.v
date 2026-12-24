@@ -3,13 +3,16 @@
 // the visible area, and saves the picture as sim/frame.ppm.
 //
 // Run from the project folder:
-//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v pattern.v
+//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v debounce.v pong.v \
+//     paddle.v ball.v score.v digit.v pattern.v
 //   vvp sim/tb_vga720.vvp
 `timescale 1ps/1ps
 module tb_vga720;
     reg clk = 0; always #10000 clk = ~clk;          // 50 MHz board clock
     wire hs, vs, r, g, b;
-    top dut (.clk(clk), .hsync(hs), .vsync(vs), .r(r), .g(g), .b(b));
+    // Left "up" and right "down" are held (0 = pressed)
+    top dut (.clk(clk), .btn_l_up(1'b0), .btn_l_down(1'b1), .btn_r_up(1'b1), .btn_r_down(1'b0),
+             .hsync(hs), .vsync(vs), .r(r), .g(g), .b(b));
     wire pclk = dut.pclk;
 
     // The pins are one clock behind the counters: delay the counters too
@@ -56,6 +59,9 @@ module tb_vga720;
                 check("visible pixels",                 visible, 720 * 480);
                 check("sync inside the picture",        sync_vis, 0);
                 check("colour during blanking",         lit_blank, 0);
+                // Two frame ticks, 4 pixels each, starting at 204
+                check("left paddle moved up to",         dut.game.paddle_l_y, 196);
+                check("right paddle moved down to",      dut.game.paddle_r_y, 212);
                 if (errors == 0) $display("PASS"); else $display("FAIL: %0d checks failed", errors);
                 $finish;
             end

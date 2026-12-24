@@ -1,22 +1,23 @@
-// Picture: two paddles and a ball, green on black. Nothing moves yet.
-// Screen is 720x480.
-module pattern (
-    input  wire       vidon,        // 1 inside the visible area
-    input  wire [9:0] h_cnt,        // current pixel
-    input  wire [9:0] v_cnt,        // current line
+// Picture: everything is white on black.
+module pattern #(
+    parameter integer X_MAX = 720,
+    parameter integer Y_MIN = 10,       // end of the top wall
+    parameter integer Y_MAX = 470       // start of the bottom wall
+) (
+    input  wire       vidon,            // 1 inside the visible area
+    input  wire [9:0] h_cnt,
+    input  wire [9:0] v_cnt,
+    input  wire       in_ball,
+    input  wire       in_paddle,
+    input  wire       in_score,
     output wire       r,
     output wire       g,
     output wire       b
 );
-    // Paddles: 10 x 72 pixels, 24 pixels from the screen edge
-    wire paddle_y = (v_cnt >= 204) && (v_cnt < 276);
-    wire paddle_l = paddle_y && (h_cnt >= 24)  && (h_cnt < 34);
-    wire paddle_r = paddle_y && (h_cnt >= 686) && (h_cnt < 696);
+    wire in_wall = (v_cnt < Y_MIN) || (v_cnt >= Y_MAX);
+    // Dashed centre line: 4 pixels wide, 16 lines on, 16 lines off
+    wire in_net  = (h_cnt >= X_MAX/2 - 2) && (h_cnt < X_MAX/2 + 2) && !v_cnt[4];
 
-    // Ball: 12 x 12 pixels in the centre
-    wire ball = (h_cnt >= 354) && (h_cnt < 366) &&
-                (v_cnt >= 234) && (v_cnt < 246);
-
-    // Everything is green; black elsewhere and during blanking
-    assign {r, g, b} = (vidon && (paddle_l || paddle_r || ball)) ? 3'b010 : 3'b000;
+    wire on = vidon && (in_ball || in_paddle || in_score || in_wall || in_net);
+    assign {r, g, b} = {3{on}};
 endmodule

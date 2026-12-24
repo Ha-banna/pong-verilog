@@ -12,10 +12,16 @@ set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"
 
-# Design files: top.v (wiring) + pll_27 (27 MHz PLL), vga_timing.v, pattern.v.
+# Design files: top.v (wiring) + pll_27 (27 MHz PLL), vga_timing.v, debounce.v, pong.v (the game) and its parts.
 # sim/ is simulation only. vga_640x480/ is the old 640x480 version (not built).
 set_global_assignment -name VERILOG_FILE top.v
 set_global_assignment -name VERILOG_FILE vga_timing.v
+set_global_assignment -name VERILOG_FILE debounce.v
+set_global_assignment -name VERILOG_FILE pong.v
+set_global_assignment -name VERILOG_FILE paddle.v
+set_global_assignment -name VERILOG_FILE ball.v
+set_global_assignment -name VERILOG_FILE score.v
+set_global_assignment -name VERILOG_FILE digit.v
 set_global_assignment -name VERILOG_FILE pattern.v
 set_global_assignment -name QIP_FILE pll_27.qip
 set_global_assignment -name SDC_FILE top.sdc
@@ -27,6 +33,16 @@ set_location_assignment PIN_40 -to vsync
 set_location_assignment PIN_67 -to r
 set_location_assignment PIN_58 -to g
 set_location_assignment PIN_48 -to b
+
+# Buttons: pin to GND, 0 = pressed
+set_location_assignment PIN_112 -to btn_l_up
+set_location_assignment PIN_113 -to btn_l_down
+set_location_assignment PIN_114 -to btn_r_up
+set_location_assignment PIN_115 -to btn_r_down
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to btn_l_up
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to btn_l_down
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to btn_r_up
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to btn_r_down
 
 set_global_assignment -name PARTITION_NETLIST_TYPE SOURCE -section_id Top
 set_global_assignment -name PARTITION_FITTER_PRESERVATION_LEVEL PLACEMENT_AND_ROUTING -section_id Top
