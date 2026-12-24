@@ -1,4 +1,4 @@
-// Picture: two green paddles and a white ball on black. Nothing moves yet.
+// Picture: two paddles and a ball, green on black. Nothing moves yet.
 // Screen is 720x480.
 module pattern (
     input  wire       vidon,        // 1 inside the visible area
@@ -17,9 +17,6 @@ module pattern (
     wire ball = (h_cnt >= 354) && (h_cnt < 366) &&
                 (v_cnt >= 234) && (v_cnt < 246);
 
-    assign {r, g, b} =
-        !vidon                 ? 3'b000 :      // blanking
-        ball                   ? 3'b111 :      // white
-        (paddle_l || paddle_r) ? 3'b010 :      // green
-                                 3'b000;       // background
+    // Everything is green; black elsewhere and during blanking
+    assign {r, g, b} = (vidon && (paddle_l || paddle_r || ball)) ? 3'b010 : 3'b000;
 endmodule
