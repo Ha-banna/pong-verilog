@@ -1,24 +1,28 @@
-// Top level: 50 MHz board clock -> 720x480 @ 59.94 Hz VGA test pattern.
-// Only wiring; the logic lives in the submodules:
+// Top level: 50 MHz board clock -> 720x480 @ 59.94 Hz VGA test pattern,
+// shown from a frame buffer. Only wiring; the logic lives in the submodules:
 //
-//   pll_27.v      PLL (Quartus ALTPLL): 50 MHz x 27 / 50 = 27 MHz pixel clock
-//   vga_timing.v  counters, hsync/vsync, visible area, frame tick
-//   ball.v        the bouncing green circle
-//   pattern.v     colour bars + bands, circle on top
+//   pll_27.v       PLL (Quartus ALTPLL): 50 MHz x 27 / 50 = 27 MHz pixel clock
+//   vga_timing.v   counters, hsync/vsync, visible area, frame tick
+//   framebuffer.v  the stored picture (144 x 96 cells of 5x5 pixels)
+//   ball.v         the bouncing green circle, drawn into the frame buffer
+//   pattern.v      colour bars + bands, circle on top, drawn into the frame buffer
 //
 // 3-bit colour: one pin per channel (r, g, b). Each pin needs a ~270 ohm
 // series resistor.
 module top (
     input  wire clk,      // 50 MHz
-    output wire hsync,
-    output wire vsync,
+    output reg  hsync,
+    output reg  vsync,
     output wire r,        // one pin per colour
     output wire g,
     output wire b
 );
     wire       pclk;              // 27 MHz pixel clock
-    wire [9:0] h_cnt, v_cnt;
-    wire       vidon, frame_tick, in_circle;
+    wire [9:0] h_cnt, v_cnt;      // pixel on the screen
+    wire       hsync_c, vsync_c, vidon_c, frame_tick;
+    wire [9:0] draw_x, draw_y;    // pixel being drawn into the frame buffer
+    wire [2:0] draw_rgb, rgb;
+    wire       in_circle;
 
     pll_27 pll (
         .areset (1'b0),
@@ -31,29 +35,51 @@ module top (
         .pclk       (pclk),
         .h_cnt      (h_cnt),
         .v_cnt      (v_cnt),
-        .hsync      (hsync),
-        .vsync      (vsync),
-        .vidon      (vidon),
+        .hsync      (hsync_c),
+        .vsync      (vsync_c),
+        .vidon      (vidon_c),
         .frame_tick (frame_tick)
     );
 
+    // ---- Drawing: bars and ball, into the frame buffer
     ball #(.R(20), .SPEED(2),
            .X_MIN(0), .X_MAX(720), .Y_MIN(0), .Y_MAX(480),
            .X0(360),  .Y0(240)) circle (
         .clk        (pclk),
         .frame_tick (frame_tick),
-        .h_cnt      (h_cnt),
-        .v_cnt      (v_cnt),
+        .h_cnt      (draw_x),
+        .v_cnt      (draw_y),
         .in_circle  (in_circle)
     );
 
     pattern picture (
-        .vidon      (vidon),
+        .vidon      (1'b1),         // blanking is done below
+        .h_cnt      (draw_x),
+        .v_cnt      (draw_y),
+        .in_circle  (in_circle),
+        .r          (draw_rgb[2]),
+        .g          (draw_rgb[1]),
+        .b          (draw_rgb[0])
+    );
+
+    framebuffer fb (
+        .clk        (pclk),
+        .frame_tick (frame_tick),
+        .draw_x     (draw_x),
+        .draw_y     (draw_y),
+        .draw_rgb   (draw_rgb),
         .h_cnt      (h_cnt),
         .v_cnt      (v_cnt),
-        .in_circle  (in_circle),
-        .r          (r),
-        .g          (g),
-        .b          (b)
+        .rgb        (rgb)
     );
+
+    // ---- Showing: the memory answers one clock late, so delay the sync
+    // and blanking signals by one clock as well
+    reg vidon = 1'b0;
+    always @(posedge pclk) begin
+        hsync <= hsync_c;
+        vsync <= vsync_c;
+        vidon <= vidon_c;
+    end
+    assign {r, g, b} = vidon ? rgb : 3'b000;
 endmodule

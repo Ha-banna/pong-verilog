@@ -3,7 +3,7 @@
 // and saves frame 2 in colour as sim/frame.ppm.
 //
 // Run from the project folder:
-//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v ball.v pattern.v
+//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v framebuffer.v ball.v pattern.v
 //   vvp sim/tb_vga720.vvp
 `timescale 1ps/1ps
 module tb_vga720;
@@ -11,6 +11,12 @@ module tb_vga720;
     wire hs, vs, r, g, b;
     top dut (.clk(clk), .hsync(hs), .vsync(vs), .r(r), .g(g), .b(b));
     wire pclk = dut.pclk;
+
+    // The pins are registered: one clock behind the counters. Delay the
+    // counters the same way so they match the pins.
+    reg [9:0] h = 10'h3FF, v = 10'h3FF;      // not (0,0): that starts a frame
+    reg vidon = 0;
+    always @(posedge pclk) begin h <= dut.h_cnt; v <= dut.v_cnt; vidon <= dut.vidon_c; end
 
     integer errors = 0;
     task check(input [255:0] what, input integer got, input integer want);
@@ -37,7 +43,7 @@ module tb_vga720;
         if (!hs) hlow = hlow + 1;
         if (hs_d && !hs) begin                       // hsync falling edge
             if (hcount > 1) h_period = hcount;
-            h_start = dut.h_cnt;
+            h_start = h;
             hcount = 0;
             lines = lines + 1;
             if (!vs) vs_lines = vs_lines + 1;
@@ -46,17 +52,17 @@ module tb_vga720;
         if (vs_d && !vs) begin                       // vsync falling edge
             vfalls = vfalls + 1;
             if (vfalls > 1) v_period = lines;
-            v_start = dut.v_cnt;
+            v_start = v;
             t_vs_prev = t_vs; t_vs = $realtime;
             lines = 0;
         end
         if (!vs_d && vs) begin v_width = vs_lines; vs_lines = 0; end
         hs_d = hs; vs_d = vs;
 
-        if (dut.vidon && (!hs || !vs)) sync_while_vis = sync_while_vis + 1;
+        if (vidon && (!hs || !vs)) sync_while_vis = sync_while_vis + 1;
 
         // Picture: frame boundaries at pixel (0,0)
-        if (dut.h_cnt == 0 && dut.v_cnt == 0) begin
+        if (h == 0 && v == 0) begin
             frames = frames + 1;
             if (frames == 2) begin $fwrite(f, "P3\n720 480\n1\n"); visible = 0; end
             if (frames == 3) begin
@@ -78,10 +84,10 @@ module tb_vga720;
                 $finish;
             end
         end
-        if (frames == 2 && dut.vidon) begin
+        if (frames == 2 && vidon) begin
             visible = visible + 1;
             $fwrite(f, "%0d %0d %0d ", r, g, b);
-            if (dut.h_cnt == 719) $fwrite(f, "\n");
+            if (h == 719) $fwrite(f, "\n");
         end
     end
 endmodule
