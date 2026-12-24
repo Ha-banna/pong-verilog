@@ -5,7 +5,8 @@
 //   V: 480 visible,  9 front porch,  6 sync, 30 back porch = 525
 //   Both sync pulses active low.
 //
-// Outputs the pixel counters, the sync pulses and the "visible area" flag.
+// Outputs the pixel counters, the sync pulses, the "visible area" flag
+// and a one-clock pulse once per frame (at the start of vertical blanking).
 module vga_timing #(
     parameter integer H_ACTIVE = 720,
     parameter integer H_FP     = 16,
@@ -21,7 +22,8 @@ module vga_timing #(
     output reg  [9:0] v_cnt = 10'd0,
     output wire       hsync,        // active low
     output wire       vsync,        // active low
-    output wire       vidon         // 1 inside the visible area
+    output wire       vidon,        // 1 inside the visible area
+    output wire       frame_tick    // 1 clock pulse per frame
 );
     localparam integer H_TOTAL = H_ACTIVE + H_FP + H_SYNC + H_BP;   // 858
     localparam integer V_TOTAL = V_ACTIVE + V_FP + V_SYNC + V_BP;   // 525
@@ -42,4 +44,5 @@ module vga_timing #(
     assign hsync      = ~(h_cnt >= H_ACTIVE + H_FP && h_cnt < H_ACTIVE + H_FP + H_SYNC);
     assign vsync      = ~(v_cnt >= V_ACTIVE + V_FP && v_cnt < V_ACTIVE + V_FP + V_SYNC);
     assign vidon      = (h_cnt < H_ACTIVE) && (v_cnt < V_ACTIVE);
+    assign frame_tick = (h_cnt == 10'd0) && (v_cnt == V_ACTIVE);
 endmodule

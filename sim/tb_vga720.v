@@ -3,7 +3,7 @@
 // and saves frame 2 in colour as sim/frame.ppm.
 //
 // Run from the project folder:
-//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v pattern.v
+//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v ball.v pattern.v
 //   vvp sim/tb_vga720.vvp
 `timescale 1ps/1ps
 module tb_vga720;
