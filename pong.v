@@ -19,9 +19,10 @@ module pong (
     localparam integer PAD_R_X = X_MAX - PAD_L_X - PAD_W;
 
     wire [9:0] paddle_l_y, paddle_r_y;
-    wire [3:0] score_l, score_r;
+    wire [7:0] score_l, score_r;                        // two digits each
     wire       point_l, point_r, game_over, show_l, show_r;
-    wire       in_ball, in_paddle_l, in_paddle_r, in_digit_l, in_digit_r;
+    wire       in_ball, in_paddle_l, in_paddle_r;
+    wire       in_l10, in_l1, in_r10, in_r1;            // digits: tens, ones
 
     paddle #(.X(PAD_L_X), .W(PAD_W), .H(PAD_H), .Y_MIN(WALL), .Y_MAX(Y_MAX - WALL)) left (
         .clk(clk), .frame_tick(frame_tick), .up(up_l), .down(down_l),
@@ -49,17 +50,24 @@ module pong (
         .game_over(game_over), .show_l(show_l), .show_r(show_r)
     );
 
-    digit #(.X(X_MAX/2 - 88), .Y(32)) digit_l (
-        .value(score_l), .h_cnt(h_cnt), .v_cnt(v_cnt), .in_digit(in_digit_l)
+    // Digits are 28 pixels wide, 8 pixels apart, 60 pixels from the centre
+    digit #(.X(X_MAX/2 - 124), .Y(32)) digit_l10 (
+        .value(score_l[7:4]), .h_cnt(h_cnt), .v_cnt(v_cnt), .in_digit(in_l10)
     );
-    digit #(.X(X_MAX/2 + 60), .Y(32)) digit_r (
-        .value(score_r), .h_cnt(h_cnt), .v_cnt(v_cnt), .in_digit(in_digit_r)
+    digit #(.X(X_MAX/2 - 88), .Y(32)) digit_l1 (
+        .value(score_l[3:0]), .h_cnt(h_cnt), .v_cnt(v_cnt), .in_digit(in_l1)
+    );
+    digit #(.X(X_MAX/2 + 60), .Y(32)) digit_r10 (
+        .value(score_r[7:4]), .h_cnt(h_cnt), .v_cnt(v_cnt), .in_digit(in_r10)
+    );
+    digit #(.X(X_MAX/2 + 96), .Y(32)) digit_r1 (
+        .value(score_r[3:0]), .h_cnt(h_cnt), .v_cnt(v_cnt), .in_digit(in_r1)
     );
 
     pattern #(.X_MAX(X_MAX), .Y_MIN(WALL), .Y_MAX(Y_MAX - WALL)) picture (
         .vidon(vidon), .h_cnt(h_cnt), .v_cnt(v_cnt),
         .in_ball(in_ball), .in_paddle(in_paddle_l || in_paddle_r),
-        .in_score((in_digit_l && show_l) || (in_digit_r && show_r)),
+        .in_score(((in_l10 || in_l1) && show_l) || ((in_r10 || in_r1) && show_r)),
         .r(r), .g(g), .b(b)
     );
 endmodule
