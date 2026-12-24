@@ -8,16 +8,15 @@
 // series resistor.
 module top (
     input  wire clk,      // 50 MHz
-    output reg  hsync,
-    output reg  vsync,
-    output reg  r,        // one pin per colour
-    output reg  g,
-    output reg  b
+    output wire hsync,
+    output wire vsync,
+    output wire r,        // one pin per colour
+    output wire g,
+    output wire b
 );
     wire       pclk;              // 27 MHz pixel clock
     wire [9:0] h_cnt, v_cnt;
     wire       vidon;
-    wire       hsync_c, vsync_c, r_c, g_c, b_c;
 
     pll_27 pll (
         .areset (1'b0),
@@ -30,8 +29,8 @@ module top (
         .pclk  (pclk),
         .h_cnt (h_cnt),
         .v_cnt (v_cnt),
-        .hsync (hsync_c),
-        .vsync (vsync_c),
+        .hsync (hsync),
+        .vsync (vsync),
         .vidon (vidon)
     );
 
@@ -39,12 +38,8 @@ module top (
         .vidon (vidon),
         .h_cnt (h_cnt),
         .v_cnt (v_cnt),
-        .r     (r_c),
-        .g     (g_c),
-        .b     (b_c)
+        .r     (r),
+        .g     (g),
+        .b     (b)
     );
-
-    // Output registers: keep glitches off the VGA pins
-    always @(posedge pclk)
-        {hsync, vsync, r, g, b} <= {hsync_c, vsync_c, r_c, g_c, b_c};
 endmodule
