@@ -3,7 +3,7 @@
 // the visible area, and saves the picture as sim/frame.ppm.
 //
 // Run from the project folder:
-//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v framebuffer.v ball.v pattern.v
+//   iverilog -o sim/tb_vga720.vvp sim/tb_vga720.v sim/pll_27_sim.v top.v vga_timing.v pattern.v
 //   vvp sim/tb_vga720.vvp
 `timescale 1ps/1ps
 module tb_vga720;
@@ -15,7 +15,7 @@ module tb_vga720;
     // The pins are one clock behind the counters: delay the counters too
     reg [9:0] h = 10'h3FF, v = 10'h3FF;
     reg vidon = 0;
-    always @(posedge pclk) begin h <= dut.h_cnt; v <= dut.v_cnt; vidon <= dut.vidon_c; end
+    always @(posedge pclk) begin h <= dut.h_cnt; v <= dut.v_cnt; vidon <= dut.vidon; end
 
     integer errors = 0;
     task check(input [8*36:1] what, input integer got, input integer want);

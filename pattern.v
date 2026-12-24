@@ -1,28 +1,22 @@
-// Picture: picks the colour {r, g, b} of the current pixel.
+// Picture: two paddles and a ball, green on black. Nothing moves yet.
 // Screen is 720x480.
-//
-// 8 colour bars, full height, 90 pixels each:
-//   white, yellow, cyan, green, magenta, red, blue, black
-// The green circle is drawn on top; everything is black during blanking.
-// One bit per channel, so never more than 3 pins high.
 module pattern (
     input  wire       vidon,        // 1 inside the visible area
-    input  wire [9:0] h_cnt,
-    input  wire [9:0] v_cnt,
-    input  wire       in_circle,
+    input  wire [9:0] h_cnt,        // current pixel
+    input  wire [9:0] v_cnt,        // current line
     output wire       r,
     output wire       g,
     output wire       b
 );
-    assign {r, g, b} =
-        !vidon             ? 3'b000 :          // blanking
-        in_circle          ? 3'b010 :          // circle: green
-        (h_cnt < 10'd90)   ? 3'b111 :          // white
-        (h_cnt < 10'd180)  ? 3'b110 :          // yellow
-        (h_cnt < 10'd270)  ? 3'b011 :          // cyan
-        (h_cnt < 10'd360)  ? 3'b010 :          // green
-        (h_cnt < 10'd450)  ? 3'b101 :          // magenta
-        (h_cnt < 10'd540)  ? 3'b100 :          // red
-        (h_cnt < 10'd630)  ? 3'b001 :          // blue
-                             3'b000;           // black
+    // Paddles: 10 x 72 pixels, 24 pixels from the screen edge
+    wire paddle_y = (v_cnt >= 204) && (v_cnt < 276);
+    wire paddle_l = paddle_y && (h_cnt >= 24)  && (h_cnt < 34);
+    wire paddle_r = paddle_y && (h_cnt >= 686) && (h_cnt < 696);
+
+    // Ball: 12 x 12 pixels in the centre
+    wire ball = (h_cnt >= 354) && (h_cnt < 366) &&
+                (v_cnt >= 234) && (v_cnt < 246);
+
+    // Everything is green; black elsewhere and during blanking
+    assign {r, g, b} = (vidon && (paddle_l || paddle_r || ball)) ? 3'b010 : 3'b000;
 endmodule
