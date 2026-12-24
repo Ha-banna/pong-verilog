@@ -1,32 +1,21 @@
-// Picture: picks the colour {r, g, b} of the current pixel.
-// Things listed first are drawn on top. Black during blanking.
-module pattern #(
-    parameter integer X_MAX = 720,
-    parameter integer Y_MIN = 10,   // end of the top wall
-    parameter integer Y_MAX = 470   // start of the bottom wall
-) (
+// Picture: two paddles and a ball, white on black. Nothing moves yet.
+// Screen is 720x480.
+module pattern (
     input  wire       vidon,        // 1 inside the visible area
-    input  wire [9:0] h_cnt,
-    input  wire [9:0] v_cnt,
-    input  wire       in_ball,
-    input  wire       in_paddle_l,
-    input  wire       in_paddle_r,
-    input  wire       in_score,
+    input  wire [9:0] h_cnt,        // current pixel
+    input  wire [9:0] v_cnt,        // current line
     output wire       r,
     output wire       g,
     output wire       b
 );
-    wire in_wall = (v_cnt < Y_MIN) || (v_cnt >= Y_MAX);
-    // Dashed centre line: 4 pixels wide, 16 lines on, 16 lines off
-    wire in_net  = (h_cnt >= X_MAX/2 - 2) && (h_cnt < X_MAX/2 + 2) && !v_cnt[4];
+    // Paddles: 10 x 72 pixels, 24 pixels from the screen edge
+    wire paddle_y = (v_cnt >= 204) && (v_cnt < 276);
+    wire paddle_l = paddle_y && (h_cnt >= 24)  && (h_cnt < 34);
+    wire paddle_r = paddle_y && (h_cnt >= 686) && (h_cnt < 696);
 
-    assign {r, g, b} =
-        !vidon      ? 3'b000 :      // blanking
-        in_ball     ? 3'b110 :      // yellow
-        in_paddle_l ? 3'b011 :      // cyan
-        in_paddle_r ? 3'b101 :      // magenta
-        in_wall     ? 3'b010 :      // green
-        in_score    ? 3'b111 :      // white
-        in_net      ? 3'b111 :      // white
-                      3'b000;       // background
+    // Ball: 12 x 12 pixels in the centre
+    wire ball = (h_cnt >= 354) && (h_cnt < 366) &&
+                (v_cnt >= 234) && (v_cnt < 246);
+
+    assign {r, g, b} = (vidon && (paddle_l || paddle_r || ball)) ? 3'b111 : 3'b000;
 endmodule
