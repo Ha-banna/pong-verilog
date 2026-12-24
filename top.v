@@ -7,19 +7,22 @@
 //   ball.v         the bouncing green circle, drawn into the frame buffer
 //   pattern.v      colour bars + bands, circle on top, drawn into the frame buffer
 //
+// The monitor does not receive our vsync, so both sync signals are sent on the
+// hsync pin (composite sync) and the vsync pin is kept low.
+//
 // 3-bit colour: one pin per channel (r, g, b). Each pin needs a ~270 ohm
 // series resistor.
 module top (
     input  wire clk,      // 50 MHz
-    output reg  hsync,
-    output reg  vsync,
+    output reg  hsync,    // composite sync
+    output wire vsync,    // not used: always 0
     output wire r,        // one pin per colour
     output wire g,
     output wire b
 );
     wire       pclk;              // 27 MHz pixel clock
     wire [9:0] h_cnt, v_cnt;      // pixel on the screen
-    wire       hsync_c, vsync_c, vidon_c, frame_tick;
+    wire       csync_c, vidon_c, frame_tick;
     wire [9:0] draw_x, draw_y;    // pixel being drawn into the frame buffer
     wire [2:0] draw_rgb, rgb;
     wire       in_circle;
@@ -35,8 +38,9 @@ module top (
         .pclk       (pclk),
         .h_cnt      (h_cnt),
         .v_cnt      (v_cnt),
-        .hsync      (hsync_c),
-        .vsync      (vsync_c),
+        .hsync      (),             // csync is used instead
+        .vsync      (),
+        .csync      (csync_c),
         .vidon      (vidon_c),
         .frame_tick (frame_tick)
     );
@@ -77,9 +81,9 @@ module top (
     // and blanking signals by one clock as well
     reg vidon = 1'b0;
     always @(posedge pclk) begin
-        hsync <= hsync_c;
-        vsync <= vsync_c;
+        hsync <= csync_c;
         vidon <= vidon_c;
     end
+    assign vsync = 1'b0;
     assign {r, g, b} = vidon ? rgb : 3'b000;
 endmodule

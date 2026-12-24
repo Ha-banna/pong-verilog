@@ -22,6 +22,7 @@ module vga_timing #(
     output reg  [9:0] v_cnt = 10'd0,
     output wire       hsync,        // active low
     output wire       vsync,        // active low
+    output wire       csync,        // hsync and vsync on one wire, active low
     output wire       vidon,        // 1 inside the visible area
     output wire       frame_tick    // 1 clock pulse per frame
 );
@@ -43,6 +44,17 @@ module vga_timing #(
 
     assign hsync      = ~(h_cnt >= H_ACTIVE + H_FP && h_cnt < H_ACTIVE + H_FP + H_SYNC);
     assign vsync      = ~(v_cnt >= V_ACTIVE + V_FP && v_cnt < V_ACTIVE + V_FP + V_SYNC);
+    // Composite sync. Normal lines: the hsync pulse. For V_SYNC lines, from one
+    // hsync start to another: low all the time, except for H_SYNC pixels just
+    // before the next hsync start. So it falls exactly once per line, always at
+    // the same place, and the monitor never loses the line rhythm.
+    localparam integer HS = H_ACTIVE + H_FP;            // hsync start
+    localparam integer VS = V_ACTIVE + V_FP;            // vsync start line
+    wire broad = (v_cnt == VS - 1 && h_cnt >= HS) ||
+                 (v_cnt >= VS && v_cnt < VS + V_SYNC - 1) ||
+                 (v_cnt == VS + V_SYNC - 1 && h_cnt < HS);
+    assign csync      = broad ? (h_cnt >= HS - H_SYNC && h_cnt < HS) : hsync;
+
     assign vidon      = (h_cnt < H_ACTIVE) && (v_cnt < V_ACTIVE);
     assign frame_tick = (h_cnt == 10'd0) && (v_cnt == V_ACTIVE);
 endmodule
