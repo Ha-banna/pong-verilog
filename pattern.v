@@ -2,7 +2,7 @@
 // Screen is 720x480.
 //
 // Same 8 bars as the colour bar design (90 pixels each), but full height and
-// with other colours: the first 4 are green, the last 4 black.
+// with other colours: the first 4 are green, the last 4 white.
 // The green circle is drawn on top; everything is black during blanking.
 // One bit per channel, so never more than 3 pins high.
 module pattern (
@@ -21,8 +21,8 @@ module pattern (
         (h_cnt < 10'd180)  ? 3'b010 :
         (h_cnt < 10'd270)  ? 3'b010 :
         (h_cnt < 10'd360)  ? 3'b010 :
-        (h_cnt < 10'd450)  ? 3'b000 :          // right half: black
-        (h_cnt < 10'd540)  ? 3'b000 :
-        (h_cnt < 10'd630)  ? 3'b000 :
-                             3'b000;
+        (h_cnt < 10'd450)  ? 3'b111 :          // right half: white
+        (h_cnt < 10'd540)  ? 3'b111 :
+        (h_cnt < 10'd630)  ? 3'b111 :
+                             3'b111;
 endmodule
