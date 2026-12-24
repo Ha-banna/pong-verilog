@@ -17,7 +17,6 @@ module top (
     output wire b
 );
     wire       pclk;              // 27 MHz pixel clock
-    wire       pll_locked;        // 1 once the PLL is stable (not used yet)
     wire [9:0] h_cnt, v_cnt;
     wire       vidon, frame_tick, in_circle;
 
@@ -25,7 +24,7 @@ module top (
         .areset (1'b0),
         .inclk0 (clk),
         .c0     (pclk),
-        .locked (pll_locked)
+        .locked ()                  // not used
     );
 
     vga_timing timing (           // defaults = 720x480 @ 59.94 Hz
